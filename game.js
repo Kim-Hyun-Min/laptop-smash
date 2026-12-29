@@ -299,6 +299,29 @@ const reactions = {
 };
 const reactionSeconds = 3.85;
 
+function frontFace({ alarm, smile, blush, gaze }) {
+  ctx.lineWidth = 1.55;
+  inkShape('M -11 12 L -11 25 Q 0 29 12 22 L 11 12 Z', '#fff');
+  inkShape('M -19 -14 Q -11 -24 8 -21 Q 21 -17 21 -6 L 20 3 Q 20 12 12 17 Q 2 24 -9 18 Q -17 14 -19 4 Z', '#fff');
+  inkShape('M -19 4 Q -24 -3 -24 -13 Q -27 -25 -15 -27 Q -6 -28 6 -24 Q 14 -21 19 -27 Q 26 -19 19 -14 Q 14 -10 6 -14 Q -4 -18 -13 -11 L -16 -1 Z', '#d8d8d8');
+  inkShape('M -21 -12 Q -19 -23 -7 -23 M -12 -19 Q -4 -22 7 -18', null, '#767676');
+  inkShape('M -17 1 Q -23 -2 -21 4 Q -20 8 -17 8 M -19 3 l 1 2');
+  inkShape('M -11 ' + (-10 - alarm * 3) + ' q 4 -2 8 0 M 3 ' + (-10 - alarm * 3) + ' q 4 -2 8 1');
+  for (const x of [-7, 7]) {
+    inkShape('M ' + (x - 4) + ' -6 q 4 ' + (-4 - alarm * 3) + ' 8 0 q -4 4 -8 0', '#fff');
+    oval(x + gaze * 1.1, -6, 1.25, 1.6 + alarm, ink, null);
+  }
+  inkShape('M 0 -5 L -2 3 Q 0 5 3 4 M -6 16 l 1 2 m 4 -2 l 1 2 m 4 -2 l 1 1');
+  if (alarm > .55) oval(-1, 10, 2.7, 2.1, '#eee');
+  else inkShape('M -5 ' + (11 - smile * 2) + ' Q 0 ' + (11 + smile * 2) + ' 6 ' + (11 - smile * 2));
+  if (blush > .04) {
+    ctx.save();
+    ctx.globalAlpha *= blush;
+    inkShape('M 11 3 l -2 4 m 5 -4 l -2 5 m 5 -5 l -2 4 M -13 3 l -2 4 m 5 -3 l -2 4', null, '#777');
+    ctx.restore();
+  }
+}
+
 function bust(x, y, woman, pose) {
   ctx.save();
   ctx.translate(x, y);
@@ -308,7 +331,8 @@ function bust(x, y, woman, pose) {
   jacket(woman);
   ctx.translate(pose.lean, (woman ? -158 : -169) + pose.headOffset);
   ctx.rotate(pose.tilt);
-  face(woman, pose, pose.blink, pose.gaze);
+  if (woman) face(true, pose, pose.blink, pose.gaze);
+  else frontFace(pose);
   ctx.restore();
 }
 
@@ -371,7 +395,7 @@ function closeup(moment, elapsed) {
       headOffset: 0, gaze: .75 - surprise, blink: .02, alarm: surprise,
       blush: phase(time, 2.17, 2.74), smile,
     });
-    bust(666 - nearness * 115, 289 - nearness * 2, true, {
+    bust(666 - nearness * 116, 285 - nearness * 18, true, {
       lean: nearness * 2, tilt: .08 + nearness * .09, bodyTilt: nearness * .07,
       headOffset: -nearness * 2, gaze: .8, blink: kiss, kiss, blush: smile, smile: .4 + smile * .6,
     });
