@@ -165,64 +165,125 @@ function inkShape(commands, fill = null, stroke = ink) {
   ctx.stroke(outline);
 }
 
-function person(x, y, time, woman, mood, hand = null) {
+const smooth = (t) => {
+  const n = unit(t);
+  return n * n * (3 - 2 * n);
+};
+const phase = (time, start, end) => smooth((time - start) / (end - start));
+
+function face(woman, expression, blink, gaze) {
+  const { alarm = 0, smile = 0, kiss = 0, blush = 0 } = expression;
+  ctx.lineWidth = 1.5;
+  if (woman) {
+    inkShape('M -19 -19 C -32 -10 -25 4 -30 24 Q -33 32 -35 35 C -23 39 -12 34 -6 27 Q 11 31 17 21 L 18 -14 Z', '#dedede');
+  }
+  inkShape('M -16 5 L -16 24 Q -9 29 3 25 L 2 11 Z', '#fff');
+  inkShape(woman
+    ? 'M -18 -17 C -8 -28 11 -23 15 -12 L 16 -4 Q 16 -1 20 2 Q 21 4 16 5 L 16 8 Q 18 10 16 12 Q 15 19 9 19 Q 0 18 -10 12 L -19 4 Z'
+    : 'M -19 -18 Q -6 -27 12 -19 L 17 -9 L 18 -5 L 23 1 Q 24 4 18 5 L 18 9 L 17 14 Q 15 22 6 22 L -8 17 L -18 7 Z', '#fff');
+  if (woman) {
+    inkShape('M -24 16 C -26 6 -28 -7 -24 -18 Q -18 -29 -6 -29 Q 10 -29 15 -17 Q 17 -13 15 -9 C 10 -12 6 -16 3 -21 Q -4 -11 -16 -8 Q -23 -1 -18 7 L -20 20 Z', '#e6e6e6');
+    inkShape('M -21 -10 Q -13 -19 0 -24 M -27 22 Q -24 14 -23 8 M -25 30 q 8 -5 9 -10', null, '#747474');
+    oval(-15, 6, 2.3, 3.1, '#fff');
+  } else {
+    inkShape('M -19 6 L -22 2 L -24 -10 Q -26 -22 -16 -24 Q -9 -28 4 -25 Q 12 -23 15 -28 Q 20 -25 19 -19 Q 17 -13 12 -13 Q 0 -18 -9 -13 L -13 -5 L -15 4 Z', '#d8d8d8');
+    inkShape('M -19 -13 q 7 -8 21 -8 M -23 -10 q 2 -9 8 -11', null, '#707070');
+    inkShape('M -13 1 Q -20 -3 -19 4 Q -17 8 -13 7 M -17 3 l 2 2');
+    inkShape('M 0 16 l 1 2 m 3 -1 l 1 2 m 3 -1 l 1 1', null, '#909090');
+  }
+  ctx.lineWidth = woman ? 1.35 : 1.6;
+  const browY = -9 - alarm * 5;
+  inkShape('M 3 ' + browY + ' q 5 -2 10 0');
+  const eyelid = Math.max(blink, kiss, smile * .47);
+  if (eyelid > .91) {
+    inkShape('M 4 -5 q 5 3 9 0');
+  } else {
+    inkShape('M 4 -5 q 5 ' + (-4 - alarm * 3) + ' 10 0 q -4 ' + (3 * (1 - eyelid) + 1) + ' -10 0', '#fff');
+    oval(9 + gaze * 2, -5, 1.35, (1 - eyelid) * (2 + alarm), ink, null);
+    if (woman) inkShape('M 12 -6 l 3 -2');
+  }
+  const smileY = 10 - smile * 2;
+  if (kiss > .56 && woman) {
+    inkShape('M 12 9 Q 15 8 17 9 Q 18 10 16 11 L 13 11');
+  } else if (alarm > .54) {
+    oval(13, 11, 2.9, 1.2 + alarm * 1.9, '#dedede');
+  } else {
+    inkShape('M 8 ' + (smileY - smile * 2) + ' Q 12 ' + (11 + smile * 2) + ' 16 ' + smileY);
+  }
+  if (blush > .04) {
+    ctx.save();
+    ctx.globalAlpha *= blush;
+    inkShape('M 1 3 l -2 3 m 5 -3 l -2 4 m 5 -3 l -2 4', null, '#757575');
+    ctx.restore();
+  }
+}
+
+function jacket(woman) {
+  const white = '#fff';
+  ctx.lineWidth = 1.7;
+  if (woman) {
+    inkShape('M -17 -92 Q -19 -74 -26 -57 L 14 -54 Q 16 -65 12 -85 L 14 -119 Q 14 -137 4 -141 L -19 -140 Q -30 -138 -29 -125 L -21 -104 Z', white);
+    inkShape('M -18 -138 L -7 -121 L -9 -113 L 3 -98 L 6 -136 M -4 -136 L -6 -126 L 5 -114 M -20 -105 Q -12 -101 -5 -102 M -23 -79 Q -7 -76 11 -80 M -5 -80 L -6 -57');
+    box(-9, -82, 8, 6, '#fafafa');
+    oval(3, -104, 1.3, 1.3, ink, null);
+  } else {
+    inkShape('M -23 -147 Q -39 -144 -39 -128 L -33 -100 L -29 -82 Q -15 -74 24 -77 L 26 -102 L 27 -127 Q 26 -140 10 -144 Z', white);
+    inkShape('M -17 -143 L -24 -129 L -15 -124 L -17 -118 L -4 -101 M 5 -143 L 16 -131 L 11 -125 L 14 -118 L 3 -104 M -28 -104 l 13 2 M 9 -89 l 12 1');
+    inkShape('M -12 -137 L -6 -129 L 0 -133 L 3 -125 L -1 -122 L 3 -104 L -3 -98 L -8 -105 L -6 -122 L -10 -127 Z', '#dedede');
+  }
+}
+
+function palm(x, y, angle, curl = 0) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.lineWidth = 2.5;
-  const lean = mood === 'shy' ? (woman ? -6 : 6) : 0;
-  const bob = Math.sin(time * 3) * 1.5;
-  const facing = woman ? -1 : 1;
-  const sleeve = '#fff';
-  oval(0, 2, 32, 5, '#f3f3f3', null);
+  ctx.rotate(angle);
+  ctx.lineWidth = 1.15;
+  inkShape('M -5 -4 Q 0 -6 4 -5 L 9 ' + (-4 + curl * 3) + ' Q 12 -2 10 0 Q 13 2 10 4 Q 8 6 4 5 L -4 4 Q -7 3 -5 -4 Z', '#fff');
+  inkShape('M 1 -4 Q 4 -2 6 -1 M 5 2 Q 8 1 10 0 M 6 4 L 9 3', null, '#777');
+  ctx.restore();
+}
 
-  // The clerk wears work trousers. The visitor wears a belted coat.
-  if (woman) {
-    inkShape('M -16 -57 L -19 -22 L -4 -20 L -8 0 Q -18 4 -21 0 L -18 -22 M 5 -20 L 13 0 Q 23 3 25 -1 L 17 -7 L 17 -23', sleeve);
-    inkShape('M -16 -91 Q -36 -79 -25 -55 L -32 -25 Q 0 -15 30 -27 L 23 -55 Q 35 -80 14 -91 Z', sleeve);
-    inkShape('M -18 -59 Q 0 -54 22 -60 M 3 -84 L 8 -29 M -7 -89 L 3 -76 L 14 -90 M 9 -49 l 2 -1 M 10 -40 l 2 -1');
-  } else {
-    inkShape('M -24 -49 L -22 -2 Q -25 4 -10 3 L -4 -37 L 9 -1 Q 19 4 27 0 L 25 -8 L 20 -49 Z', sleeve);
-    inkShape('M -17 -91 Q -42 -85 -30 -51 Q -5 -43 24 -49 Q 34 -75 16 -92 Z', sleeve);
-    inkShape('M -12 -87 L -4 -74 L 7 -86 M -4 -74 L 0 -60 L 6 -55 L 9 -61 L 1 -75 M -17 -70 l 9 2 M -20 -49 l 37 1');
+function sleeve(shoulderX, shoulderY, wristX, wristY, bend, shade = '#fff') {
+  const elbowX = (shoulderX + wristX) / 2 - 8;
+  const elbowY = (shoulderY + wristY) / 2 + bend;
+  const d = 'M ' + shoulderX + ' ' + shoulderY + ' Q ' + elbowX + ' ' + elbowY + ' ' + wristX + ' ' + wristY;
+  ctx.lineWidth = 14;
+  inkShape(d, null, ink);
+  ctx.lineWidth = 10.7;
+  inkShape(d, null, shade);
+}
+
+function person(x, y, time, woman, pose = {}) {
+  const { alarm = 0, smile = 0, blush = 0, kiss = 0, hand, walk = 0, lean = 0, tilt = 0, gaze = .6, headOffset = 0 } = pose;
+  const direction = woman ? -1 : 1;
+  const bob = reducedMotion.matches ? 0 : Math.sin(time * 2.2) * 1.1;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(direction, 1);
+  ctx.lineWidth = 1.5;
+  oval(0, 3, 27, 4, '#f4f4f4', null);
+  for (const side of [-1, 1]) {
+    const hip = side * (woman ? 7 : 11);
+    const shoe = hip + side * (walk + 3);
+    const cuff = side < 0 ? -2 : 0;
+    const width = woman ? 5 : 10;
+    inkShape('M ' + (hip - width) + ' -84 Q ' + (hip - width) + ' -53 ' + (shoe - width) + ' ' + (-9 + cuff) + ' L ' + (shoe + width) + ' ' + (-8 + cuff) + ' Q ' + (hip + width + 2) + ' -53 ' + (hip + width) + ' -84 Z', side < 0 ? '#f1f1f1' : '#fff');
+    inkShape('M ' + (shoe - width) + ' ' + (-9 + cuff) + ' q -3 7 -1 9 q 14 3 24 -1 q 3 -4 -10 -6 l -3 -2 Z', '#e9e9e9');
+    inkShape('M ' + (hip + 1) + ' -55 L ' + shoe + ' -17', null, '#8a8a8a');
   }
 
-  const armX = hand ? hand.x - x : facing * 28;
-  const armY = hand ? hand.y - y : mood === 'startled' ? -101 : -63;
-  const elbowX = facing * (hand ? 28 : 36);
-  const elbowY = hand ? -66 : mood === 'startled' ? -67 : -56;
-  ctx.lineWidth = 11;
-  inkShape('M ' + facing * 16 + ' -83 Q ' + elbowX + ' ' + elbowY + ' ' + armX + ' ' + armY, null, ink);
-  ctx.lineWidth = 7;
-  inkShape('M ' + facing * 16 + ' -83 Q ' + elbowX + ' ' + elbowY + ' ' + armX + ' ' + armY, null, sleeve);
-  ctx.lineWidth = 2;
-  oval(armX, armY, 6, 6, sleeve);
-  inkShape('M ' + -facing * 16 + ' -82 Q ' + -facing * 30 + ' -67 ' + -facing * 18 + ' -54');
+  ctx.translate(0, bob);
+  sleeve(-16, woman ? -128 : -134, -29 - walk * .2, -76 - alarm * 13, 8, '#f3f3f3');
+  jacket(woman);
+  const wristX = hand ? (hand.x - x) * direction : 20 + walk * .6 + alarm * 17;
+  const wristY = hand ? hand.y - y - bob : -83 - alarm * 48;
+  sleeve(9, woman ? -125 : -132, wristX, wristY, 12 - alarm * 8);
+  palm(wristX, wristY, hand ? hand.angle * direction : -.25 - alarm * .8, hand?.curl ?? 0);
 
-  ctx.translate(lean, bob);
-  if (woman) {
-    inkShape('M -27 -130 Q -41 -119 -32 -101 Q -42 -89 -31 -81 Q -9 -90 10 -81 Q 39 -87 34 -106 Q 40 -132 20 -149 Q -1 -160 -20 -145 Z', '#e4e4e4');
-    inkShape('M -21 -124 Q -13 -122 -8 -139 Q 3 -125 24 -121 L 22 -105 Q 14 -95 3 -92 Q -12 -95 -22 -107 Z', sleeve);
-    inkShape('M 25 -131 Q 32 -117 29 -104 M -25 -118 Q -31 -109 -28 -104');
-    oval(23, -105, 3, 4, '#fff');
-  } else {
-    inkShape('M -23 -139 Q 2 -152 21 -136 L 24 -125 L 28 -115 L 20 -112 Q 17 -97 6 -94 Q -8 -92 -18 -105 L -23 -117 Z', sleeve);
-    inkShape('M -21 -116 Q -38 -123 -25 -145 L -29 -149 L -13 -148 Q 9 -158 23 -144 L 30 -146 Q 34 -135 22 -131 L 7 -136 Q -3 -129 -16 -131 L -17 -118 Z', '#dedede');
-    inkShape('M -16 -116 Q -25 -120 -21 -109 L -14 -105');
-  }
-
-  const smile = mood === 'smile' || mood === 'shy';
-  const blink = time % 3.6 < .13;
-  const eyeX = woman ? -11 : 4;
-  if (smile || blink) {
-    inkShape('M ' + (eyeX - 4) + ' -117 q 4 -6 8 0 M ' + (eyeX + 10) + ' -117 q 4 -6 8 0');
-  } else {
-    oval(eyeX, -117, 1.8, mood === 'startled' ? 5 : 3, ink, null);
-    oval(eyeX + 14, -117, 1.8, mood === 'startled' ? 5 : 3, ink, null);
-  }
-  const mouthX = woman ? -5 : 11;
-  if (mood === 'startled') oval(mouthX, -104, 4, 5, '#fff');
-  else inkShape('M ' + (mouthX - 4) + ' -107 q 4 ' + (smile ? 7 : 1) + ' 8 0');
-  if (mood === 'shy') inkShape('M -16 -110 l -2 4 m 6 -4 l -2 4 M 15 -110 l -2 4 m 6 -4 l -2 4', null, '#9a9a9a');
+  ctx.translate(lean, (woman ? -158 : -169) + headOffset);
+  ctx.rotate(tilt);
+  const blink = reducedMotion.matches ? 0 : Math.max(0, 1 - Math.abs((time + (woman ? .7 : 0)) % 4.1 - .14) / .11);
+  face(woman, { alarm, smile, blush, kiss }, blink, gaze);
   ctx.restore();
 }
 
@@ -236,53 +297,144 @@ const reactions = {
   microwave: { moment: 'popcorn', line: '수리실은 잠시 둘만의 심야 영화관이 됐다.' },
   projector: { moment: 'cheek', line: '불이 꺼지기 직전, 그녀가 그의 볼에 살짝 입을 맞췄다.' },
 };
-const reactionSeconds = 2.4;
+const reactionSeconds = 3.85;
 
-function heart(x, y, size) {
+function bust(x, y, woman, pose) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(size, size);
-  ctx.lineWidth = 2 / size;
-  inkShape('M 0 11 C -21 -3 -10 -17 0 -8 C 10 -17 21 -3 0 11 Z', '#fff');
+  ctx.scale(woman ? -2.75 : 2.75, 2.75);
+  ctx.rotate(pose.bodyTilt);
+  ctx.translate(0, woman ? 158 : 169);
+  jacket(woman);
+  ctx.translate(pose.lean, (woman ? -158 : -169) + pose.headOffset);
+  ctx.rotate(pose.tilt);
+  face(woman, pose, pose.blink, pose.gaze);
   ctx.restore();
 }
 
-function reactionFrame(reaction, elapsed, time) {
-  const progress = ease(elapsed / .95);
-  const close = reaction.moment === 'cheek';
-  const manX = mix(551, close ? 499 : 455, progress);
-  const womanX = mix(738, close ? 551 : 566, progress);
-  const stride = elapsed < .95 && !reducedMotion.matches ? Math.abs(Math.sin(elapsed * 17)) * 6 : 0;
-  const handY = reaction.moment === 'highfive' ? 352 : 425;
-  const shared = ['highfive', 'hands', 'flower', 'photo', 'popcorn'].includes(reaction.moment);
-  const hand = shared ? { x: 510, y: handY } : null;
-  const mood = ['cheek', 'hands', 'flower'].includes(reaction.moment) ? 'shy' : 'smile';
-  person(manX, 495 - stride, time, false, mood, progress > .7 ? hand : null);
-  person(womanX, 495, time, true, mood, progress > .7 ? hand : null);
-  if (progress < .71) return;
-  if (reaction.moment === 'flower') {
-    path([[511, 431], [509, 409]], null);
-    oval(508, 405, 7, 7, '#fff');
-    oval(508, 405, 2, 2, ink);
-  } else if (reaction.moment === 'coffee') {
-    box(manX + 21, 417, 16, 20, '#fff');
-    box(womanX - 36, 417, 16, 20, '#fff');
-    inkShape('M 483 411 q -6 -6 0 -11 M 538 411 q -6 -6 0 -11');
-  } else if (reaction.moment === 'photo') {
-    box(493, 405, 34, 25, '#fff');
-    oval(510, 417, 5, 5, '#ddd');
-  } else if (reaction.moment === 'popcorn') {
-    path([[494, 415], [525, 415], [520, 438], [499, 438]], '#fff');
-    for (let i = 0; i < 4; i++) oval(499 + i * 7, 413 - i % 2 * 3, 4, 4, '#fff');
-  } else if (reaction.moment === 'highfive') {
-    path([[509, 326], [510, 336]], null);
-    path([[488, 331], [496, 340]], null);
-    path([[530, 332], [523, 340]], null);
-  } else if (reaction.moment === 'laugh') {
-    path([[432, 326], [438, 335]], null);
-    path([[586, 329], [581, 338]], null);
+function closeup(moment, elapsed) {
+  const still = reducedMotion.matches;
+  const enter = still ? 1 : phase(elapsed, .25, .72);
+  const time = still ? 2.42 : elapsed;
+  ctx.save();
+  ctx.globalAlpha = enter;
+  ctx.lineWidth = 2;
+  box(86, 91, 828, 407, '#fff', ink, 0);
+  ctx.beginPath();
+  ctx.rect(88, 93, 824, 403);
+  ctx.clip();
+
+  if (moment === 'hands') {
+    const offer = phase(time, .71, 1.55);
+    const answer = phase(time, 1.19, 2.31);
+    const close = phase(time, 2.15, 2.63);
+    const settle = phase(time, 2.62, 3.3);
+    ctx.translate(499, 304 + settle * 19);
+    ctx.scale(2.7, 2.7);
+
+    const left = { x: mix(-90, -7, offer), y: mix(29, 0, offer) };
+    const right = { x: mix(92, 10, answer) - close * 3, y: mix(32, 1, answer) };
+    ctx.save();
+    ctx.translate(left.x, left.y);
+    ctx.rotate(mix(.25, -.11, offer));
+    ctx.lineWidth = 1.45;
+    inkShape('M -132 27 L -49 -9 Q -28 -12 -9 -7 L -2 -5 L 0 7 L -13 12 L -46 16 L -121 56 Z', '#f8f8f8');
+    inkShape('M -38 -7 Q -32 5 -25 12 M -13 -8 L -10 11 M -16 -2 l 2 8');
+    inkShape('M -9 -6 Q -2 -7 4 -10 Q 10 -12 13 -9 Q 14 -6 10 -5 L 4 -3 Q 13 -5 20 -2 Q 24 0 21 3 Q 21 7 17 8 Q 11 11 1 10 L -9 8 Z', '#fff');
+    inkShape('M 7 0 Q 15 -1 20 1 M 9 4 l 10 -1 M 8 7 l 8 -1', null, '#646464');
+    ctx.restore();
+    ctx.save();
+    ctx.translate(right.x, right.y);
+    ctx.scale(-1, 1);
+    ctx.rotate(mix(.42, .06, answer));
+    ctx.lineWidth = 1.45;
+    inkShape('M -125 58 L -51 12 L -17 -8 L -7 -7 L -2 7 L -19 16 L -46 32 L -124 82 Z', '#fff');
+    inkShape('M -26 -3 L -18 12 M -22 1 L -20 5 M -49 15 Q -57 28 -69 34');
+    const fold = close * 4;
+    inkShape('M -10 -7 L -4 -8 Q 2 -12 10 -10 Q 15 -9 12 -6 L 5 -4 L 16 ' + (-5 + fold) + ' Q 21 -1 17 2 Q 19 6 14 7 Q 14 10 10 10 L -1 11 Q -6 10 -10 8 Z', '#fff');
+    inkShape('M 5 -3 Q 8 1 12 ' + (1 + fold) + ' M 7 4 L 14 ' + (3 + close * 2) + ' M 6 7 L 11 8', null, '#646464');
+    ctx.restore();
+    if (close > .02) {
+      ctx.globalAlpha *= close;
+      ctx.lineWidth = 1.2;
+      inkShape('M -4 -6 Q 3 -10 8 -6 Q 10 -3 7 -2 Q 3 -4 1 -1 M 5 1 Q 7 2 9 3', null);
+    }
   } else {
-    heart(512, 305 - (reducedMotion.matches ? 0 : Math.sin(elapsed * 3) * 5), close ? 1.3 : .8);
+    const leanIn = phase(time, .9, 2.23);
+    const pullBack = phase(time, 2.56, 3.39);
+    const nearness = leanIn - pullBack * .73;
+    const kiss = phase(time, 1.81, 2.19) * (1 - phase(time, 2.51, 2.8));
+    const surprise = phase(time, 2.12, 2.46) * (1 - phase(time, 2.83, 3.27));
+    const smile = phase(time, 2.88, 3.46);
+    bust(444 + leanIn * 8, 282 + surprise * 3, false, {
+      lean: -surprise * 2, tilt: -.09 - surprise * .09, bodyTilt: -.02,
+      headOffset: 0, gaze: .75 - surprise, blink: .02, alarm: surprise,
+      blush: phase(time, 2.17, 2.74), smile,
+    });
+    bust(666 - nearness * 115, 289 - nearness * 2, true, {
+      lean: nearness * 2, tilt: .08 + nearness * .09, bodyTilt: nearness * .07,
+      headOffset: -nearness * 2, gaze: .8, blink: kiss, kiss, blush: smile, smile: .4 + smile * .6,
+    });
+    if (surprise > .08) {
+      ctx.globalAlpha *= surprise;
+      ctx.lineWidth = 2;
+      inkShape('M 480 188 l 6 -14 M 492 197 l 12 -9 M 467 182 l 1 -15', null, '#666');
+    }
+  }
+  ctx.restore();
+}
+
+function actorMarks(scene) {
+  const right = scene?.id === 'fan' || scene?.id === 'plant';
+  return { man: right ? 590 : 525, woman: 735 };
+}
+
+function reactionFrame(scene, elapsed, time) {
+  const reaction = reactions[scene.id];
+  const approach = phase(elapsed, 0, 1.28);
+  const step = reducedMotion.matches ? 0 : Math.sin(approach * Math.PI * 4) * Math.sin(approach * Math.PI);
+  const marks = actorMarks(scene);
+  const tight = reaction.moment === 'cheek' || reaction.moment === 'hands';
+  const manX = mix(marks.man, tight ? 480 : 463, approach);
+  const womanX = mix(marks.woman, tight ? 549 : 562, approach);
+  const manY = mix(496, 524, approach);
+  const womanY = mix(496, 524, approach);
+  const lift = phase(elapsed, .7, 1.66);
+  const high = reaction.moment === 'highfive';
+  const shared = ['highfive', 'hands', 'flower', 'photo', 'popcorn'].includes(reaction.moment);
+  const handY = high ? 383 : 450;
+  const manHand = shared ? { x: mix(manX + 20, 507, lift), y: mix(manY - 83, handY, lift), angle: high ? -lift * 1.1 : -.16, curl: lift } : undefined;
+  const womanHand = shared ? { x: mix(womanX - 20, 517, lift), y: mix(womanY - 83, handY, lift), angle: high ? lift * 1.1 : .22, curl: lift } : undefined;
+  const smile = phase(elapsed, .22, 1);
+  const recoil = 1 - phase(elapsed, 0, .5);
+  person(manX, manY, time, false, { hand: manHand, walk: step * 9, alarm: recoil * .16, smile, tilt: step * .032, gaze: .8 });
+  person(womanX, womanY, time, true, { hand: womanHand, walk: -step * 8, alarm: recoil * .12, smile, tilt: step * .028, gaze: .8 });
+  if (tight) {
+    if (elapsed >= .25) closeup(reaction.moment, elapsed);
+    return;
+  }
+  if (lift < .85) return;
+  ctx.lineWidth = 1.7;
+  if (reaction.moment === 'flower') {
+    path([[515, 452], [512, 430]], null);
+    oval(512, 427, 7, 7, '#fff');
+    oval(512, 427, 2, 2, ink);
+  } else if (reaction.moment === 'coffee') {
+    box(manX + 17, 430, 18, 21, '#fff');
+    box(womanX - 36, 430, 18, 21, '#fff');
+    inkShape('M 487 425 q -6 -6 0 -11 M 535 425 q -6 -6 0 -11');
+  } else if (reaction.moment === 'photo') {
+    box(495, 429, 33, 24, '#fff');
+    oval(512, 441, 6, 6, '#ddd');
+  } else if (reaction.moment === 'popcorn') {
+    path([[495, 437], [528, 437], [523, 459], [500, 459]], '#fff');
+    for (let i = 0; i < 4; i++) oval(499 + i * 8, 435 - i % 2 * 3, 4, 4, '#fff');
+  } else if (high) {
+    const pulse = phase(elapsed, 1.53, 1.65) * (1 - phase(elapsed, 1.86, 2.1));
+    ctx.save();
+    ctx.globalAlpha *= pulse;
+    inkShape('M 511 359 l 0 9 M 490 363 l 8 8 M 532 363 l -8 8');
+    ctx.restore();
   }
 }
 
@@ -529,6 +681,7 @@ function endScene() {
   found.add(scene.id);
   try { localStorage.setItem(storageKey, JSON.stringify([...found])); } catch { /* Still playable without persistence. */ }
   updateArchive();
+  caption.hidden = false;
   caption.textContent = reactions[scene.id].line;
   status.textContent = found.size === scenes.length ? '모든 소동을 발견했어요!' : scene.title + ' 장면을 발견했어요.';
   backButton.hidden = false;
@@ -616,11 +769,15 @@ function draw(time) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   room(seconds);
-  const step = scene ? ease(elapsed / 1.1) : 0;
+  const step = scene ? phase(elapsed, .13, 1.25) : 0;
   if (!reacting) {
-    const towardRight = scene?.id === 'fan' || scene?.id === 'plant';
-    person(553 + step * (towardRight ? 53 : -60), 459 - Math.sin(step * Math.PI) * 13, seconds, false, step > .3 ? 'startled' : 'idle');
-    person(738 + step * 16, 496, seconds, true, step > .3 ? 'startled' : 'idle');
+    const marks = actorMarks(scene);
+    const recoil = scene ? phase(elapsed, scene.beat - .28, scene.beat + .13) * (1 - phase(elapsed, scene.beat + .44, scene.beat + 1.2)) : 0;
+    const concern = scene ? phase(elapsed, .34, 1.5) * (1 - phase(elapsed, scene.duration - .65, scene.duration)) : 0;
+    const alarm = .25 * concern + recoil * .75;
+    const walk = reducedMotion.matches ? 0 : Math.sin(step * Math.PI * 2) * 7;
+    person(mix(550, marks.man, step), 496, seconds, false, { alarm, walk, tilt: -.1 + alarm * .22, gaze: -1 });
+    person(mix(749, marks.woman, step), 496, seconds, true, { alarm: alarm * .92, walk: -walk, tilt: -.15 + alarm * .17, gaze: .8 });
   }
   bench();
 
@@ -640,7 +797,12 @@ function draw(time) {
 
   if (scene) {
     if (reacting) {
-      reactionFrame(reactions[scene.id], elapsed - scene.duration, reducedMotion.matches ? 1 : seconds);
+      const reactionTime = elapsed - scene.duration;
+      if (reactionTime >= .22 && !playback.reacting) {
+        playback.reacting = true;
+        caption.hidden = true;
+      }
+      reactionFrame(scene, reactionTime, reducedMotion.matches ? 1 : seconds);
     } else {
       effects(scene, elapsed);
     }
