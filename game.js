@@ -143,23 +143,26 @@ function room() {
 function bench() {
   ctx.save();
   ctx.lineWidth = 1.15;
-  inkShape('M 336 423 L 318 516 L 330 518 L 352 428 Z M 661 428 L 685 518 L 699 517 L 683 423 Z', '#d6d3ce');
-  inkShape('M 347 440 L 671 438 L 689 457 L 342 460 Z', '#e5e2dd');
-  inkShape('M 337 387 L 671 386 L 706 409 L 303 411 Z', '#f4f1eb');
-  inkShape('M 303 411 L 706 409 L 703 425 L 307 428 Z', '#dcd8d0');
+  inkShape('M 336 423 L 318 516 L 330 518 L 352 428 Z M 661 428 L 685 518 L 699 517 L 683 423 Z', '#dbdbdb');
+  inkShape('M 347 440 L 671 438 L 689 457 L 342 460 Z', '#eaeaea');
+  inkShape('M 337 387 L 671 386 L 706 409 L 303 411 Z', '#fafafa');
+  inkShape('M 303 411 L 706 409 L 703 425 L 307 428 Z', '#e3e3e3');
   inkShape('M 311 417 Q 456 414 701 414 M 327 421 Q 460 418 682 418 M 348 394 Q 490 392 607 391 M 407 400 Q 569 398 673 398 M 323 502 l 8 -34 M 691 505 l -10 -46', null, '#8e8980');
   for (const x of [322, 347, 494, 670, 691]) oval(x, 420, 2.1, 1.8, '#aaa49b', '#696762');
   ctx.restore();
 }
 
 const roomArt = new Image();
-roomArt.src = './workshop.webp';
+roomArt.src = './workshop.webp?v=9';
 const actorArt = new Image();
-actorArt.src = './actors.webp';
+actorArt.src = './actors.webp?v=9';
 const duetArt = new Image();
-duetArt.src = './duets.webp';
+duetArt.src = './duets.webp?v=9';
 const walkArt = new Image();
-walkArt.src = './walk.webp';
+walkArt.src = './walk.webp?v=9';
+const propArt = new Image();
+propArt.src = './props.webp?v=9';
+const propFrames = { magnet: 0, copier: 1, fan: 2, plant: 3, drone: 4, tape: 5, microwave: 6, projector: 7 };
 
 function inkShape(commands, fill = null, stroke = ink) {
   const outline = new Path2D(commands);
@@ -277,10 +280,44 @@ function actionFrame(scene, elapsed) {
   drawActor(true, marks.visitor, marks.floor, 0, witness);
 }
 
+function propTile(index, base = 0) {
+  const w = 160;
+  const h = 144;
+  ctx.drawImage(propArt, index % 3 * w, Math.floor(index / 3) * h, w, h, -w / 2, base - h, w, h);
+}
+
+function scuff(x, y, amount) {
+  if (amount <= 0 || reducedMotion.matches) return;
+  const scratches = [[-36,-16,-71,-36],[-29,-4,-74,-11],[-15,-32,-31,-61],
+    [2,-35,8,-77],[17,-28,38,-65],[27,-17,75,-47],[35,-3,83,-16],
+    [27,13,73,24],[-29,13,-74,30]];
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.globalAlpha *= amount;
+  for (let i=0; i<scratches.length; i++) {
+    const [x1,y1,x2,y2] = scratches[i];
+    const offset = (i % 3 - 1) * 3;
+    path([[x1,y1],[mix(x1,x2,.36)+offset,mix(y1,y2,.36)-offset],[x2,y2],
+      [mix(x1,x2,.36)-offset,mix(y1,y2,.36)+offset]], i%3 ? '#292929' : null, '#393939');
+  }
+  ctx.restore();
+}
+
 function laptop(x, y, angle = 0, broken = false, paper = false) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
+  if (propArt.naturalWidth && !paper) {
+    propTile(8, 11);
+    if (broken) {
+      inkShape('M -27 -68 l 13 13 -3 13 16 12 -9 16 M -15 -53 l 25 1 15 -13 M -2 -31 l 23 -3 12 6 M 14 -52 l 3 12 14 5', null, '#282828');
+    } else {
+      ctx.rotate(-.024);
+      label('오류 03', 0, -39, 16, ink, 'center');
+    }
+    ctx.restore();
+    return;
+  }
   const shell = paper ? '#ffffff' : '#f6f6f6';
   path([[-60, 0], [-70, -70], [52, -70], [60, 0]], shell);
   path([[-52, -10], [-61, -61], [44, -61], [51, -10]], broken ? '#f4f4f4' : '#eeeeee');
@@ -300,6 +337,26 @@ function drawProp(scene, x = scene.x + scene.w / 2, y = scene.y + scene.h - 5, a
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
+  if (propArt.naturalWidth) {
+    propTile(propFrames[scene.id]);
+    if (scene.id === 'copier' && phase) {
+      path([[-36,-15],[25,-15],[44,5+phase*15],[-19,5+phase*15]], '#fff');
+    }
+    if (scene.id === 'fan' && phase) {
+      ctx.save();
+      ctx.translate(0,-61);
+      ctx.rotate(phase);
+      inkShape('M -25 -13 q 14 -18 34 -14 M -28 0 q 0 21 19 27 M 13 22 q 16 -8 15 -24', null, '#777');
+      ctx.restore();
+    }
+    if (scene.id === 'drone' && phase) {
+      for (const side of [-1,1]) {
+        path([[side*44-18,-43],[side*44+17,-45+Math.sin(phase)*2]], null, '#676767');
+      }
+    }
+    ctx.restore();
+    return;
+  }
   switch (scene.id) {
     case 'magnet':
       ctx.lineWidth = 13;
@@ -420,8 +477,14 @@ function effects(scene, time) {
       drawProp(scene, droneX, droneY, Math.sin(time * 9) * .09, time * 21);
       if (p > .74) path([[droneX, droneY - 13], [510, 395 - climb * 254]], null, '#6b6b6b');
       laptop(503, 397 - climb * 254, Math.sin(time * 8) * climb * .6, broken);
-      if (broken) box(426, 21, 156, 54, '#ffffff', '#666666', 0);
-      if (broken) label('배송 완료', 503, 55, 19, cream, 'center');
+      if (broken) {
+        ctx.save();
+        ctx.translate(503,53);
+        ctx.rotate(-.14);
+        label('배송 완료!',0,0,19,ink,'center');
+        inkShape('M -63 6 l 124 -6 M -60 9 l 116 -4',null,'#747474');
+        ctx.restore();
+      }
       break;
     }
     case 'tape': {
@@ -454,8 +517,13 @@ function effects(scene, time) {
       if (p < .13) { laptop(503, 397); break; }
       path([[299, 172], [606, 85], [618, 384]], 'rgba(100, 100, 100, .09)', '#aaaaaa');
       const shake = reducedMotion.matches ? 0 : Math.sin(time * 36) * p * 9;
-      box(614 + shake, 106, 251, 200, '#eeeeee', '#bcbcbc');
-      label('오류 03', 738 + shake, 203, 54, '#262626', 'center');
+      ctx.save();
+      ctx.translate(614 + shake,106);
+      inkShape('M 0 6 L 253 -8 L 259 187 L 9 193 Z', 'rgba(255,255,255,.79)', '#858585');
+      inkShape('M 7 1 L 247 -4 M 9 197 L 264 185 M 261 2 L 266 116', null, '#a4a4a4');
+      ctx.rotate(-.04);
+      label('오류 03',125,100,48,ink,'center');
+      ctx.restore();
       if (broken) {
         for (let i = 0; i < 9; i++) {
           const age = unit((after - i * .09) / 1.3);
@@ -466,6 +534,7 @@ function effects(scene, time) {
       break;
     }
   }
+  if (broken && after < .29) scuff(scene.id === 'microwave' ? 126 : scene.id === 'plant' ? 602 : 508, 340, 1 - after/.29);
   if (broken && after < .36 && !reducedMotion.matches) {
     for (let i = 0; i < 9; i++) {
       const a = i * Math.PI * 2 / 9;
