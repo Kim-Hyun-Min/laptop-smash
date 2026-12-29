@@ -3,44 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#1b1d29">
-  <meta name="description" content="도구를 골라 가상의 노트북을 부수는 클릭·터치 게임">
+  <meta name="theme-color" content="#172b2a">
+  <meta name="description" content="심야 수리실을 둘러보고 소품마다 다른 노트북 소동을 발견하는 클릭 게임">
   <title>노트북 부수기 · 심야 수리실</title>
-  <link rel="stylesheet" href="./style.css">
-  <script src="./game.js" defer></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script src="./game.js?v=2" defer></script>
 </head>
 <body>
 <main>
   <header>
-    <div><p class="stamp">심야 수리실 / 01</p><h1>노트북 부수기</h1></div>
+    <div><p class="eyebrow">심야 수리실</p><h1>노트북 부수기</h1></div>
     <button id="sound" type="button" aria-pressed="true">소리 켜짐</button>
   </header>
-  <div class="layout">
-    <section class="stage" aria-label="노트북 작업대">
-      <div class="stagehead"><strong>작업대</strong><span id="machine">대기 중</span></div>
-      <canvas id="board" width="940" height="600" tabindex="0" role="button" aria-label="노트북 타격. Enter 또는 스페이스로 타격"></canvas>
-      <div class="finish" id="finish" hidden><div><p class="stamp">작업 종료</p><h2>분해 완료!</h2><p id="finishText"></p><button id="again" type="button">새 노트북 올리기</button></div></div>
-      <p class="stagefoot" id="hint">화면, 키보드, 힌지를 클릭하거나 터치해 보세요.</p>
-    </section>
-    <aside>
-      <section class="panel" aria-label="노트북 상태">
-        <div class="panelhead"><h2>내구도</h2><output id="health">100%</output></div>
-        <progress id="durability" value="100" max="100" aria-label="노트북 내구도"></progress>
-        <div class="stats"><span>타격 <strong id="hits">0</strong></span><span>사용 도구 <strong id="toolsUsed">0</strong> / 4</span></div>
-      </section>
-      <section class="panel">
-        <h2>도구함</h2>
-        <div id="tools" class="tools" role="group" aria-label="타격 도구">
-          <button type="button" data-tool="hammer" aria-pressed="true"><span class="tool-symbol" aria-hidden="true">◆</span><span><b>고무망치</b><small>강한 한 방</small></span><kbd>1</kbd></button>
-          <button type="button" data-tool="wrench" aria-pressed="false"><span class="tool-symbol" aria-hidden="true">✦</span><span><b>렌치</b><small>힌지에 효과적</small></span><kbd>2</kbd></button>
-          <button type="button" data-tool="spark" aria-pressed="false"><span class="tool-symbol" aria-hidden="true">ϟ</span><span><b>스파크 건</b><small>화면에 효과적</small></span><kbd>3</kbd></button>
-          <button type="button" data-tool="drop" aria-pressed="false"><span class="tool-symbol" aria-hidden="true">▼</span><span><b>추</b><small>키보드에 효과적</small></span><kbd>4</kbd></button>
-        </div>
-      </section>
-      <button id="reset" type="button">원상복구 <kbd>R</kbd></button>
-    </aside>
-  </div>
-  <p id="log" role="status" aria-live="polite">도구를 고르고 노트북을 타격하세요.</p>
+  <section aria-label="수리실 둘러보기">
+    <div class="stage" id="stage">
+      <canvas id="board" width="1000" height="590" aria-hidden="true"></canvas>
+      <div class="props" id="props" role="group" aria-label="수리실 소품"></div>
+      <div class="caption" id="caption" hidden></div>
+    </div>
+    <div class="controls">
+      <p id="status" role="status">수리실을 둘러보고 물건을 눌러 보세요.</p>
+      <button id="back" type="button" hidden>수리실로 돌아가기</button>
+      <button id="hint" type="button" aria-pressed="false">소품 힌트</button>
+    </div>
+  </section>
+  <section class="archive" aria-labelledby="archive-title">
+    <h2 id="archive-title">발견한 소동 <output id="count"></output></h2>
+    <ol id="archive" aria-label="발견 목록"></ol>
+  </section>
 </main>
 </body>
 </html>
