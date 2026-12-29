@@ -175,30 +175,17 @@ const headAtlas = new Image();
 headAtlas.src = './character-heads.webp';
 const handAtlas = new Image();
 handAtlas.src = './character-hands.webp';
+const coatAtlas = new Image();
+coatAtlas.src = './character-coats.webp';
 const neckAnchors = [
   [[173, 449], [209, 443], [209, 443], [206, 443]],
   [[226, 443], [226, 438], [217, 440], [222, 440]],
 ];
 
-function drawHead(woman, frame, scale, weight = 1) {
-  if (weight <= .001) return;
+function drawHead(woman, frame, scale) {
   const row = woman ? 1 : 0;
   const [x, y] = neckAnchors[row][frame];
-  ctx.save();
-  ctx.globalAlpha *= weight;
   ctx.drawImage(headAtlas, frame * 384, row * 512, 384, 512, -x * scale, -y * scale, 384 * scale, 512 * scale);
-  ctx.restore();
-}
-
-function atlasHead(woman, frame, scale, alternate, blend = 0) {
-  if (alternate === undefined || blend <= .001) {
-    drawHead(woman, frame, scale);
-  } else if (blend >= .999) {
-    drawHead(woman, alternate, scale);
-  } else {
-    drawHead(woman, frame, scale, 1 - blend);
-    drawHead(woman, alternate, scale, blend);
-  }
 }
 
 function face(woman, expression, blink, gaze) {
@@ -250,7 +237,7 @@ function face(woman, expression, blink, gaze) {
 
 function jacket(woman) {
   const white = '#fff';
-  ctx.lineWidth = 1.7;
+  ctx.lineWidth = 1.25;
   if (woman) {
     inkShape('M -17 -92 Q -19 -74 -26 -57 L 14 -54 Q 16 -65 12 -85 L 14 -119 Q 14 -137 4 -141 L -19 -140 Q -30 -138 -29 -125 L -21 -104 Z', white);
     inkShape('M -18 -138 L -7 -121 L -9 -113 L 3 -98 L 6 -136 M -4 -136 L -6 -126 L 5 -114 M -20 -105 Q -12 -101 -5 -102 M -23 -79 Q -7 -76 11 -80 M -5 -80 L -6 -57');
@@ -277,7 +264,7 @@ function sleeve(shoulderX, shoulderY, wristX, wristY, bend, shade = '#fff') {
   const elbowX = (shoulderX + wristX) / 2 - 8;
   const elbowY = (shoulderY + wristY) / 2 + bend;
   const d = 'M ' + shoulderX + ' ' + shoulderY + ' Q ' + elbowX + ' ' + elbowY + ' ' + wristX + ' ' + wristY;
-  ctx.lineWidth = 14;
+  ctx.lineWidth = 13;
   inkShape(d, null, ink);
   ctx.lineWidth = 10.7;
   inkShape(d, null, shade);
@@ -312,8 +299,8 @@ function person(x, y, time, woman, pose = {}) {
     ctx.translate(lean * direction, (woman ? -137 : -143) + headOffset);
     ctx.rotate(tilt * direction);
     ctx.scale(direction, 1);
-    const reaction = alarm > smile ? (woman ? 1 : 2) : 3;
-    atlasHead(woman, 0, .126, reaction, Math.max(alarm, smile));
+    const frame = smile > .74 ? 3 : alarm > .6 ? (woman ? 1 : 2) : 0;
+    drawHead(woman, frame, .126);
     ctx.restore();
   }
   jacket(woman);
@@ -386,14 +373,22 @@ function portrait(x, y, woman, time, pose) {
   ctx.save();
   ctx.translate(pose.lean, pose.headOffset);
   ctx.rotate(pose.tilt);
-  const expression = woman ? (time < 2.65 ? 1 : 2) : (time < 2.85 ? 1 : 2);
-  const blend = woman ? (time < 2.65 ? phase(time, 1.98, 2.16) : phase(time, 2.65, 2.94))
-    : (time < 2.85 ? phase(time, 2.25, 2.43) : phase(time, 2.85, 3.16));
-  atlasHead(woman, expression, .4, expression + 1, blend);
+  const contact = woman ? 2.06 : 2.28;
+  const relax = woman ? 2.78 : 3.02;
+  const expression = time < contact ? 1 : time < relax ? 2 : 3;
+  drawHead(woman, expression, .4);
   ctx.restore();
-  ctx.scale(woman ? -3.12 : 3.12, 3.12);
-  ctx.translate(0, woman ? 137 : 143);
-  jacket(woman);
+  if (coatAtlas.naturalWidth) {
+    if (woman) {
+      ctx.drawImage(coatAtlas, 920, 0, 770, 875, -104, -80, 203, 231);
+    } else {
+      ctx.drawImage(coatAtlas, 30, 0, 890, 875, -116, -59, 237, 233);
+    }
+  } else {
+    ctx.scale(woman ? -3.12 : 3.12, 3.12);
+    ctx.translate(0, woman ? 137 : 143);
+    jacket(woman);
+  }
   ctx.restore();
 }
 
@@ -490,7 +485,7 @@ function closeup(moment, elapsed) {
         lean: -surprise * 3,
         headOffset: -phase(time, .7, 1.16) * 1.8,
       });
-      portrait(680 - nearness * 134, 369 - nearness * 15, true, time, {
+      portrait(680 - nearness * 118, 369 - nearness * 15, true, time, {
         bodyTilt: nearness * -.14,
         tilt: nearness * -.055 + smile * .042,
         lean: nearness * -4,
