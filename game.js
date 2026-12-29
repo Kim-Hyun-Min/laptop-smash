@@ -13,8 +13,8 @@ const soundButton = document.querySelector('#sound');
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
-const ink = '#242424';
-const cream = '#272727';
+const ink = '#2d211b';
+const cream = '#422c23';
 const coral = '#a4a4a4';
 const mint = '#f7f7f7';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -142,26 +142,26 @@ function room() {
 
 function bench() {
   ctx.save();
-  ctx.lineWidth = 1.15;
-  inkShape('M 336 423 L 318 516 L 330 518 L 352 428 Z M 661 428 L 685 518 L 699 517 L 683 423 Z', '#dbdbdb');
-  inkShape('M 347 440 L 671 438 L 689 457 L 342 460 Z', '#eaeaea');
-  inkShape('M 337 387 L 671 386 L 706 409 L 303 411 Z', '#fafafa');
-  inkShape('M 303 411 L 706 409 L 703 425 L 307 428 Z', '#e3e3e3');
-  inkShape('M 311 417 Q 456 414 701 414 M 327 421 Q 460 418 682 418 M 348 394 Q 490 392 607 391 M 407 400 Q 569 398 673 398 M 323 502 l 8 -34 M 691 505 l -10 -46', null, '#8e8980');
-  for (const x of [322, 347, 494, 670, 691]) oval(x, 420, 2.1, 1.8, '#aaa49b', '#696762');
+  ctx.lineWidth = 1.8;
+  inkShape('M 336 423 L 318 516 L 330 518 L 352 428 Z M 661 428 L 685 518 L 699 517 L 683 423 Z', '#866043');
+  inkShape('M 347 440 L 671 438 L 689 457 L 342 460 Z', '#a27a50');
+  inkShape('M 337 387 L 671 386 L 706 409 L 303 411 Z', '#cfad73');
+  inkShape('M 303 411 L 706 409 L 703 425 L 307 428 Z', '#a27b52');
+  inkShape('M 311 417 Q 456 414 701 414 M 327 421 Q 460 418 682 418 M 348 394 Q 490 392 607 391 M 407 400 Q 569 398 673 398 M 323 502 l 8 -34 M 691 505 l -10 -46', null, '#6e4935');
+  for (const x of [322, 347, 494, 670, 691]) oval(x, 420, 2.1, 1.8, '#7a6355', '#4c3a30');
   ctx.restore();
 }
 
 const roomArt = new Image();
-roomArt.src = './workshop.webp?v=9';
+roomArt.src = './workshop.webp?v=10';
 const actorArt = new Image();
-actorArt.src = './actors.webp?v=9';
+actorArt.src = './actors.webp?v=10';
 const duetArt = new Image();
-duetArt.src = './duets.webp?v=9';
+duetArt.src = './duets.webp?v=10';
 const walkArt = new Image();
-walkArt.src = './walk.webp?v=9';
+walkArt.src = './walk.webp?v=10';
 const propArt = new Image();
-propArt.src = './props.webp?v=9';
+propArt.src = './props.webp?v=10';
 const propFrames = { magnet: 0, copier: 1, fan: 2, plant: 3, drone: 4, tape: 5, microwave: 6, projector: 7 };
 
 function inkShape(commands, fill = null, stroke = ink) {
@@ -684,13 +684,19 @@ function draw(time) {
     const lit = !scene && (prop === hover || hints);
     if (lit) {
       ctx.save();
-      ctx.globalAlpha = prop === hover ? .49 : .24;
+      ctx.globalAlpha = prop === hover ? .95 : .40;
       ctx.setLineDash([4, 4]);
-      box(prop.x, prop.y, prop.w, prop.h, null, ink, 3);
+      box(prop.x, prop.y, prop.w, prop.h, null, '#914624', 3);
       ctx.restore();
     }
     drawProp(prop);
-    if (lit) label(prop.prop, prop.x + prop.w / 2, prop.y - 7, 18, cream, 'center');
+    if (lit) {
+      const x = prop.x + prop.w / 2;
+      const y = prop.y - 9;
+      const width = prop.prop.length * 18 + 12;
+      box(x - width / 2, y - 18, width, 24, '#fff1d7', '#422c23', 2);
+      label(prop.prop, x, y, 17, cream, 'center');
+    }
   }
 
   if (scene) {
