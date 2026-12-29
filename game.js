@@ -171,6 +171,36 @@ const smooth = (t) => {
 };
 const phase = (time, start, end) => smooth((time - start) / (end - start));
 
+const headAtlas = new Image();
+headAtlas.src = './character-heads.webp';
+const handAtlas = new Image();
+handAtlas.src = './character-hands.webp';
+const neckAnchors = [
+  [[173, 449], [209, 443], [209, 443], [206, 443]],
+  [[226, 443], [226, 438], [217, 440], [222, 440]],
+];
+
+function drawHead(woman, frame, scale, weight = 1) {
+  if (weight <= .001) return;
+  const row = woman ? 1 : 0;
+  const [x, y] = neckAnchors[row][frame];
+  ctx.save();
+  ctx.globalAlpha *= weight;
+  ctx.drawImage(headAtlas, frame * 384, row * 512, 384, 512, -x * scale, -y * scale, 384 * scale, 512 * scale);
+  ctx.restore();
+}
+
+function atlasHead(woman, frame, scale, alternate, blend = 0) {
+  if (alternate === undefined || blend <= .001) {
+    drawHead(woman, frame, scale);
+  } else if (blend >= .999) {
+    drawHead(woman, alternate, scale);
+  } else {
+    drawHead(woman, frame, scale, 1 - blend);
+    drawHead(woman, alternate, scale, blend);
+  }
+}
+
 function face(woman, expression, blink, gaze) {
   const { alarm = 0, smile = 0, kiss = 0, blush = 0 } = expression;
   ctx.lineWidth = 1.5;
@@ -265,21 +295,34 @@ function person(x, y, time, woman, pose = {}) {
   for (const side of [-1, 1]) {
     const hip = side * (woman ? 7 : 11);
     const shoe = hip + side * (walk + 3);
-    const cuff = side < 0 ? -2 : 0;
+    const cuff = (side < 0 ? -2 : 0) - Math.max(0, side * walk) * .66;
     const width = woman ? 5 : 10;
     inkShape('M ' + (hip - width) + ' -84 Q ' + (hip - width) + ' -53 ' + (shoe - width) + ' ' + (-9 + cuff) + ' L ' + (shoe + width) + ' ' + (-8 + cuff) + ' Q ' + (hip + width + 2) + ' -53 ' + (hip + width) + ' -84 Z', side < 0 ? '#f1f1f1' : '#fff');
     inkShape('M ' + (shoe - width) + ' ' + (-9 + cuff) + ' q -3 7 -1 9 q 14 3 24 -1 q 3 -4 -10 -6 l -3 -2 Z', '#e9e9e9');
     inkShape('M ' + (hip + 1) + ' -55 L ' + shoe + ' -17', null, '#8a8a8a');
   }
 
-  ctx.translate(0, bob);
+  ctx.translate(0, bob - Math.min(3, Math.abs(walk) * .18));
+  ctx.translate(0, -86);
+  ctx.rotate(tilt * .32);
+  ctx.translate(0, 86);
   sleeve(-16, woman ? -128 : -134, -29 - walk * .2, -76 - alarm * 13, 8, '#f3f3f3');
+  if (headAtlas.naturalWidth) {
+    ctx.save();
+    ctx.translate(lean * direction, (woman ? -137 : -143) + headOffset);
+    ctx.rotate(tilt * direction);
+    ctx.scale(direction, 1);
+    const reaction = alarm > smile ? (woman ? 1 : 2) : 3;
+    atlasHead(woman, 0, .126, reaction, Math.max(alarm, smile));
+    ctx.restore();
+  }
   jacket(woman);
   const wristX = hand ? (hand.x - x) * direction : 20 + walk * .6 + alarm * 17;
   const wristY = hand ? hand.y - y - bob : -83 - alarm * 48;
   sleeve(9, woman ? -125 : -132, wristX, wristY, 12 - alarm * 8);
   palm(wristX, wristY, hand ? hand.angle * direction : -.25 - alarm * .8, hand?.curl ?? 0);
 
+  if (headAtlas.naturalWidth) { ctx.restore(); return; }
   ctx.translate(lean, (woman ? -158 : -169) + headOffset);
   ctx.rotate(tilt);
   const blink = reducedMotion.matches ? 0 : Math.max(0, 1 - Math.abs((time + (woman ? .7 : 0)) % 4.1 - .14) / .11);
@@ -336,10 +379,58 @@ function bust(x, y, woman, pose) {
   ctx.restore();
 }
 
+function portrait(x, y, woman, time, pose) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(pose.bodyTilt);
+  ctx.save();
+  ctx.translate(pose.lean, pose.headOffset);
+  ctx.rotate(pose.tilt);
+  const expression = woman ? (time < 2.65 ? 1 : 2) : (time < 2.85 ? 1 : 2);
+  const blend = woman ? (time < 2.65 ? phase(time, 1.98, 2.16) : phase(time, 2.65, 2.94))
+    : (time < 2.85 ? phase(time, 2.25, 2.43) : phase(time, 2.85, 3.16));
+  atlasHead(woman, expression, .4, expression + 1, blend);
+  ctx.restore();
+  ctx.scale(woman ? -3.12 : 3.12, 3.12);
+  ctx.translate(0, woman ? 137 : 143);
+  jacket(woman);
+  ctx.restore();
+}
+
+function illustratedHands(time) {
+  const offered = phase(time, .52, 1.56);
+  const reaches = phase(time, 1.32, 2.23);
+  const clasp = phase(time, 2.22, 2.46);
+  const settle = phase(time, 2.48, 3.27);
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  const opacity = ctx.globalAlpha;
+  if (clasp < .999) {
+    ctx.globalAlpha = opacity * (1 - clasp);
+    ctx.save();
+    ctx.translate(mix(-230, 171, offered), mix(255, 228, offered));
+    ctx.rotate(.085 * (1 - offered));
+    ctx.drawImage(handAtlas, 0, 0, 677, 390, 0, 0, 353, 204);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(mix(913, 483, reaches), mix(210, 226, reaches));
+    ctx.rotate(-.075 * (1 - reaches));
+    ctx.drawImage(handAtlas, 729, 0, 651, 390, 0, 0, 343, 206);
+    ctx.restore();
+  }
+  if (clasp > .001) {
+    ctx.globalAlpha = opacity * clasp;
+    ctx.translate(218, 192 + settle * 12);
+    ctx.rotate(settle * .026);
+    ctx.drawImage(handAtlas, 1426, 0, 746, 390, 0, 0, 565, 295);
+  }
+  ctx.restore();
+}
+
 function closeup(moment, elapsed) {
   const still = reducedMotion.matches;
   const enter = still ? 1 : phase(elapsed, .25, .72);
-  const time = still ? 2.42 : elapsed;
+  const time = still ? (moment === 'hands' ? 3.4 : 2.42) : elapsed;
   ctx.save();
   ctx.globalAlpha = enter;
   ctx.lineWidth = 2;
@@ -348,7 +439,9 @@ function closeup(moment, elapsed) {
   ctx.rect(88, 93, 824, 403);
   ctx.clip();
 
-  if (moment === 'hands') {
+  if (moment === 'hands' && handAtlas.naturalWidth) {
+    illustratedHands(time);
+  } else if (moment === 'hands') {
     const offer = phase(time, .71, 1.55);
     const answer = phase(time, 1.19, 2.31);
     const close = phase(time, 2.15, 2.63);
@@ -390,7 +483,21 @@ function closeup(moment, elapsed) {
     const kiss = phase(time, 1.81, 2.19) * (1 - phase(time, 2.51, 2.8));
     const surprise = phase(time, 2.12, 2.46) * (1 - phase(time, 2.83, 3.27));
     const smile = phase(time, 2.88, 3.46);
-    bust(444 + leanIn * 8, 282 + surprise * 3, false, {
+    if (headAtlas.naturalWidth) {
+      portrait(432 + leanIn * 5, 357 + surprise * 2, false, time, {
+        bodyTilt: -.04 - surprise * .024,
+        tilt: -.036 - surprise * .036 + smile * .037,
+        lean: -surprise * 3,
+        headOffset: -phase(time, .7, 1.16) * 1.8,
+      });
+      portrait(680 - nearness * 134, 369 - nearness * 15, true, time, {
+        bodyTilt: nearness * -.14,
+        tilt: nearness * -.055 + smile * .042,
+        lean: nearness * -4,
+        headOffset: -nearness * 3,
+      });
+    } else {
+      bust(444 + leanIn * 8, 282 + surprise * 3, false, {
       lean: -surprise * 2, tilt: -.09 - surprise * .09, bodyTilt: -.02,
       headOffset: 0, gaze: .75 - surprise, blink: .02, alarm: surprise,
       blush: phase(time, 2.17, 2.74), smile,
@@ -399,7 +506,8 @@ function closeup(moment, elapsed) {
       lean: nearness * 2, tilt: .08 + nearness * .09, bodyTilt: nearness * .07,
       headOffset: -nearness * 2, gaze: .8, blink: kiss, kiss, blush: smile, smile: .4 + smile * .6,
     });
-    if (surprise > .08) {
+    }
+    if (!headAtlas.naturalWidth && surprise > .08) {
       ctx.globalAlpha *= surprise;
       ctx.lineWidth = 2;
       inkShape('M 480 188 l 6 -14 M 492 197 l 12 -9 M 467 182 l 1 -15', null, '#666');
@@ -793,15 +901,15 @@ function draw(time) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   room(seconds);
-  const step = scene ? phase(elapsed, .13, 1.25) : 0;
+  const step = scene ? phase(elapsed, .27, 1.5) : 0;
   if (!reacting) {
     const marks = actorMarks(scene);
     const recoil = scene ? phase(elapsed, scene.beat - .28, scene.beat + .13) * (1 - phase(elapsed, scene.beat + .44, scene.beat + 1.2)) : 0;
     const concern = scene ? phase(elapsed, .34, 1.5) * (1 - phase(elapsed, scene.duration - .65, scene.duration)) : 0;
     const alarm = .25 * concern + recoil * .75;
-    const walk = reducedMotion.matches ? 0 : Math.sin(step * Math.PI * 2) * 7;
-    person(mix(550, marks.man, step), 496, seconds, false, { alarm, walk, tilt: -.1 + alarm * .22, gaze: -1 });
-    person(mix(749, marks.woman, step), 496, seconds, true, { alarm: alarm * .92, walk: -walk, tilt: -.15 + alarm * .17, gaze: .8 });
+    const walk = reducedMotion.matches ? 0 : Math.sin(step * Math.PI * 2) * 5;
+    person(mix(550, marks.man, step), 496, seconds, false, { alarm, walk, tilt: -.048 + alarm * .14, gaze: -1 });
+    person(mix(749, marks.woman, step), 496, seconds, true, { alarm: alarm * .88, walk: -walk * .6, tilt: -.055 + alarm * .094, gaze: .8 });
   }
   bench();
 
